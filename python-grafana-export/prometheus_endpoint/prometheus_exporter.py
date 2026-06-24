@@ -26,7 +26,12 @@ async def collect_metrics():
                     node_data = await get_data(node_id, client)
                     
                     if node_data is not None:
-                        metric_name = node_data["browse_name"].replace(" ", "_").replace("-", "_").lower()
+                        raw_name = node_data["browse_name"]
+                        if ":" in raw_name:
+                            raw_name = raw_name.split(":", 1)[1]
+                        metric_name = raw_name.replace(" ", "_").replace("-", "_").replace(":", "").lower()
+                        if metric_name[0].isdigit():
+                            metric_name = "n_" + metric_name
                         
                         if metric_name not in metrics:
                             metrics[metric_name] = Gauge(

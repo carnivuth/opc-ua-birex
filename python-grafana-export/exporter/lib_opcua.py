@@ -19,38 +19,42 @@ async def nicon_connect():
     logging.info(f'connected to {NICON_ADDRESS}:{NICON_PORT}')
     return client
 
-async def get_data(node_id: str,client):
-
-    # get node properties witch are a logical set of variables under a specific node object,
-    # we notice that the sensor subtree (also called folder in the uaexpert client vocaboulary) has this layout
-    # that can be extended to cover for other significative subtrees like monitoring, notification and production
-
+async def get_data(node_id: str, client):
     node = client.get_node(node_id)
     logging.info(f"requesting {node} properties ")
     node_browse_name = await node.read_browse_name()
     properties = await node.get_properties()
     if len(properties) != 0:
         try:
-
             for property in properties:
                 logging.info(f"requesting {property} data value ")
                 data_value = await property.read_data_value()
                 logging.info(f"requesting {property} browse name ")
                 browse_name = await property.read_browse_name()
 
-                # filter Value property and return data to caller
                 if 'Value' in val_to_string(browse_name):
-
                     return {
                         "node_id": node.nodeid.to_string(),
                         "browse_name": val_to_string(node_browse_name),
                         "value": float(val_to_string(data_value.Value.Value))
                     }
 
-
-            # exploring the tree we found some object that cannot be accessed and gives us permission error
         except BadUserAccessDenied:
             logging.warning(f"no permission error for {node}")
-            # exploring the objects subtree some buffers goes full
         except NotEnoughData:
             logging.warning(f"not enough data error for {node}")
+
+    # Fallback: lettura diretta del valore del nodo
+    try:
+        val = await node.read_value()
+        return {
+            "node_id": node.nodeid.to_string(),
+            "browse_name": val_to_string(node_browse_name),
+            "value": float(val)
+        }
+    except (ValueError, TypeError):
+        logging.warning(f"cannot convert value to float for {node}: {val}")
+    except Exception as e:
+        logging.warning(f"fallback read failed for {node}: {e}")
+
+    return None

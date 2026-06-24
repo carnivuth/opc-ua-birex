@@ -26,7 +26,7 @@ services:
     restart: unless-stopped
     environment:
       - "APPLICATION_URI=${APPLICATION_URI}"
-      - "OPC_IDS=ns=6;i=6111,ns=6;i=6103,ns=6;i=6122,ns=6;i=6104"
+      - "OPC_IDS=ns=5;i=6013,ns=6;i=6101,ns=6;i=6103,ns=6;i=6104,ns=6;i=6105,ns=6;i=6106,ns=6;i=6107,ns=6;i=6108,ns=6;i=6109,ns=6;i=6110,ns=6;i=6111,ns=6;i=6112,ns=6;i=6113,ns=6;i=6114,ns=6;i=6115,ns=6;i=6116,ns=6;i=6117,ns=6;i=6118,ns=6;i=6119,ns=6;i=6120,ns=6;i=6121,ns=6;i=6122,ns=6;i=6123,ns=6;i=6124,ns=6;i=6136,ns=6;i=6137,ns=6;i=6155,ns=6;i=6156"
       - "NICON_ADDRESS=192.168.102.10"
       - "SCRAPE_INTERVAL=5"
       - "PROMETHEUS_PORT=9686"
@@ -34,6 +34,26 @@ services:
     - "9686:9686"
     volumes:
       - ./certs:/app/certs:ro
+  
+  anomaly_detector:
+    build:
+      dockerfile: Dockerfile
+      context: ./anomaly_detector
+    container_name: python_grafana_export_anomaly_detector
+    restart: unless-stopped
+    environment:
+      - "PROMETHEUS_URL=http://prometheus:9090"
+      - "DETECTOR_PORT=9687"
+      - "POLL_INTERVAL=10"
+      - "ZSCORE_THRESHOLD=3.0"
+      - "BASELINE_WINDOW=1500"
+      - "LOGLEVEL=INFO"
+    ports:
+      - "9687:9687"
+    volumes:
+      - ./data/anomaly:/var/lib/anomaly
+    depends_on:
+      - prometheus
 
   api:
     build:
@@ -127,4 +147,13 @@ services:
     volumes:
       - ./data/grafana:/var/lib/grafana
       - ./config/grafana/provisioning:/etc/grafana/provisioning
+
+  fake_exporter:
+    build:
+      dockerfile: Dockerfile
+      context: ./fake_exporter
+    container_name: python_grafana_export_fake_exporter
+    restart: unless-stopped
+    ports:
+      - "9688:9688"
 

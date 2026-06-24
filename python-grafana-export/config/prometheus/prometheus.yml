@@ -1,15 +1,23 @@
-# prometheus.yml
+rule_files:
+  - "rules.yml"
+
 scrape_configs:
-  # Scrape del tuo Prometheus exporter
   - job_name: 'opcua_exporter'
     scrape_interval: 10s
     static_configs:
-      - targets: ['prometheus_exporter:9686']
+      - targets: ['fake_exporter:9688']
         labels:
           service: 'opcua'
           machine: 'nicon_birex'
 
-  # Scrape Prometheus server itself
+  - job_name: 'anomaly_detector'
+    scrape_interval: 10s
+    static_configs:
+      - targets: ['anomaly_detector:9687']
+        labels:
+          service: 'anomaly'
+          machine: 'nicon_birex'
+
   - job_name: 'prometheus'
     static_configs:
       - targets: ['localhost:9090']

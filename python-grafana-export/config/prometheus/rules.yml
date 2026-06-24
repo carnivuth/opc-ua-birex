@@ -1,0 +1,44 @@
+# config/prometheus/rules.yml
+# Alert rules basate sulle metriche state-aware del detector
+
+groups:
+  - name: nicon_anomaly_alerts
+    rules:
+      # Allarme generico: qualsiasi sensore supera la soglia z-score
+      - alert: NiconAnomalyDetected
+        expr: nicon_anomaly_breach == 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Anomalia rilevata su {{ $labels.sensor }} in stato {{ $labels.state }}"
+          description: >
+            Il sensore {{ $labels.sensor }} ha un z-score di
+            {{ with printf `nicon_anomaly_zscore{sensor="%s",state="%s"}` $labels.sensor $labels.state | query }}
+              {{ . | first | value | printf "%.2f" }}
+            {{ end }}
+            rispetto alla baseline dello stato {{ $labels.state }}.
+
+      # Allarme critico: z-score oltre 5 (anomalia molto grave)
+      - alert: NiconCriticalAnomaly
+        expr: abs(nicon_anomaly_zscore) > 5
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CRITICO: {{ $labels.sensor }} fuori controllo in stato {{ $labels.state }}"
+          description: >
+            Z-score={{ $value | printf "%.2f" }} per {{ $labels.sensor }}.
+            La deviazione è estrema rispetto al comportamento normale in stato {{ $labels.state }}.
+
+      # Detector in fase di apprendimento (informativo, non critico)
+      - alert: NiconBaselineLearning
+        expr: nicon_anomaly_baseline_samples < 30
+        for: 5m
+        labels:
+          severity: info
+        annotations:
+          summary: "Baseline in costruzione per {{ $labels.sensor }} in stato {{ $labels.state }}"
+          description: >
+            Solo {{ $value }} campioni raccolti, servono almeno 30
+            prima che il detector sia attivo per questo sensore/stato.
